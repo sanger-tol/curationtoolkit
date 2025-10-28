@@ -29,6 +29,7 @@ Then all that's required to install dependencies and run commands is:
 ```sh
 uv sync
 source .venv/bin/activate
+export UV_ENV_FILE=.env
 ```
 
 

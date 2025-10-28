@@ -48,32 +48,11 @@ def ctk_main(ctx, jira_ticket_id):
 
     # Read data from yaml using treeval run path.
     farm_data = ToLDataParser()
-    (
-        tv_yaml_input_fasta,
-        tv_yaml_cram,
-        tv_yaml_reads,
-        tv_yaml_read_type,
-        tv_yaml_teloseq,
-        tv_yaml_aligner,
-        tv_yaml_map_order,
-    ) = farm_data.get_treeval_yaml_data(treeval_yaml_path)
+    tv_assembly = farm_data.get_treeval_yaml_data(treeval_yaml_path)
 
     # Use data from previous treeval run yaml to populate assembly.
-    assembly = Assembly(
-        tv_yaml_input_fasta,
-        tv_yaml_cram,
-        tv_yaml_reads,
-        tv_yaml_read_type,
-        tv_yaml_teloseq,
-        tv_yaml_aligner,
-        tv_yaml_map_order,
-    )
-
-    ctx.obj = assembly
+    ctx.obj = tv_assembly
 
 
 # Add commands
 ctk_main.add_command(hic_build, name="hic-build")
-
-
-

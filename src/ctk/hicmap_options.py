@@ -9,8 +9,16 @@ def validate_teloseq(ctx, param, value):
         raise click.BadParameter("Telo sequence invalid.")
 
 
-input_fasta = click.argument("input_fasta", nargs=1, type=click.Path())
-input_files = click.argument("input_files", nargs=-1, type=click.Path())
+input_fasta = click.argument(
+    "input_fasta", 
+    nargs=1,
+    type=click.Path(exists=True)
+)
+input_files = click.argument(
+    "input_files", 
+    nargs=-1,
+    type=click.Path(exists=True)
+)
 read_type = click.option(
     "--read_type",
     type=click.Choice(["ont", "illumina", "hifi"]),
@@ -56,21 +64,21 @@ all_output = click.option(
 )
 outdir = click.option(
     "--outdir", 
-    type=click.Path(),
+    type=click.Path(exists=True, file_okay=False),
     help="Set output directory for run."
 )
 input_fasta_idx = click.option(
     "--input_fasta_idx",
-    type=click.Path(),
+    type=click.Path(exists=True),
     help="Set fasta index"
 )
 alignment_bin = click.option(
     "--alignment_bin", 
-    type=click.Path(),
+    type=click.Path(exists=True, dir_okay=False),
     help="Set alignment bin files from previous run."
 )
 agp = click.option(
     "--agp",
-    type=click.Path(),
+    type=click.Path(exists=True, dir_okay=False),
     help="Supply pretext agp"
 )

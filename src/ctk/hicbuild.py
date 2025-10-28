@@ -11,6 +11,7 @@ from enum import Enum
 
 
 @click.command()
+@click.pass_context
 @hicmap_options.input_fasta
 @hicmap_options.input_files
 @hicmap_options.read_type
@@ -24,8 +25,6 @@ from enum import Enum
 @hicmap_options.input_fasta_idx
 @hicmap_options.alignment_bin
 @hicmap_options.agp
-@hicmap_options.working_dir
-@click.pass_obj
 def hic_build(
     ctx,
     input_fasta,
@@ -41,16 +40,45 @@ def hic_build(
     input_fasta_idx,
     alignment_bin,
     agp,
-    working_dir,
 ):
     run_assembly = ctx.obj
-    print("")
 
-    print("")
+    if outdir and os.path.isdir(outdir):
+        working_dir=outdir
+    else:
+        working_dir=os.getcwd()
 
-    print("")
 
-    print("Display summary for review.")
+    # Request agp when bin is available.
+
+
+    # If agp provided, warn bin is unavailable.
+
+
+
+    # SELECT TWO CHOICES
+
+    #self._aligner = aligner or self._aligner
+    #self._map_order = map_order or self._map_order
+
+    
+    # Apply provided params to assembly.
+    run_assembly.update_with_hic_build_params(
+        input_fasta,
+        input_files,
+        read_type,
+        sample,
+        teloseq,
+        aligner,
+        map_order,
+        multi_mapping,
+        all_output,
+        input_fasta_idx,
+        alignment_bin,
+        agp
+    ) 
+
+
     hicbuild = HicBuilder()
     selected_workflow = hicbuild.select_workflow(
         assem=run_assembly, run_pretext=True, run_higlass=False
@@ -59,7 +87,6 @@ def hic_build(
         assem=run_assembly, working_dir=working_dir, selected_workflow=selected_workflow
     )
 
-    print("Launch HiC")
     build_result = hicbuild.build(
         assem=run_assembly, working_dir=working_dir, selected_workflow=selected_workflow
     )
@@ -80,7 +107,7 @@ class HicBuilder:
     def select_workflow(self, assem: Assembly, run_pretext, run_higlass):
 
         if run_pretext:
-            if assem.bin:
+            if assem.alignment_bin:
                 return HicWorkflow.ZIPPY_PRETEXT
             else:
                 return HicWorkflow.CURATION_PRETEXT
@@ -91,34 +118,56 @@ class HicBuilder:
     def check_inputs(
         self, assem: Assembly, working_dir, selected_workflow: HicWorkflow
     ):
-        click.echo("Input files:")
-        click.echo(f"  Assembly fasta: {assem.assembly_fasta}")
+        click.echo("=============================================================")
+        click.echo(" --------------------- PARAMETER REVIEW ---------------------")
+        click.echo("=============================================================")
+        click.echo("   Parameters loaded from: ")
+        match selected_workflow:
+            case HicWorkflow.TREEVAL:
+                click.echo("   For launching: sanger-tol/treeval")
+            case HicWorkflow.CURATION_PRETEXT:
+                click.echo("   For launching: sanger-tol/curationpretext")
+            case HicWorkflow.ZIPPY_PRETEXT:
+                click.echo("   For launching: sanger-tol/zippypretext")
+        click.echo("")
+        click.echo("=============================================================")
+        click.echo(" INPUT FILES")
+        click.echo("=============================================================")
+        click.echo(f"   Assembly fasta: {assem.assembly_fasta}")
 
         if selected_workflow == HicWorkflow.ZIPPY_PRETEXT:
-            click.echo(f"  input_fasta_idx: {assem.input_fasta_idx}")
-            click.echo(f"  Bin alignment file: {assem.bin}")
-            click.echo(f"  AGP file: {assem.agp}")
+            click.echo(f"   input_fasta_idx: {assem.input_fasta_idx}")
+            click.echo(f"   Bin alignment file: {assem.bin}")
+            click.echo(f"   AGP file: {assem.agp}")
         else:
-            click.echo("  Reads:")
+            click.echo("")
+            click.echo("   Reads:")
             for read in assem.reads:
                 click.echo(f"    - {read}")
-            click.echo("  Crams:")
+
+            click.echo("")
+            click.echo("   Crams:")
             for cram_file in assem.cram:
                 click.echo(f"    - {cram_file}")
-
         click.echo("")
-        click.echo("Options:")
-        click.echo(f"  Read Type:     {assem.read_type}")
-        click.echo(f"  Sample:        {assem.sample}")
-        click.echo(f"  Telo motif:    {assem.telo_motif}")
-        click.echo(f"  HiC aligner:   {assem.aligner}")
-        click.echo(f"  Map order:     {assem.map_order}")
-        click.echo(f"  Multi-mapping: {assem.multi_mapping}")
-        click.echo(f"  all_output:    {assem.all_output}")
+        click.echo("=============================================================")
+        click.echo(" OPTIONS")
+        click.echo("=============================================================")
+        click.echo(f"   Read Type:     {assem.read_type}")
+        click.echo(f"   Sample:        {assem.sample}")
+        click.echo(f"   Telo motif:    {assem.telo_motif}")
+        click.echo(f"   HiC aligner:   {assem.aligner}")
+        click.echo(f"   Map order:     {assem.map_order}")
+        click.echo(f"   Multi-mapping: {assem.multi_mapping}")
+        click.echo(f"   all_output:    {assem.all_output}")
         click.echo("")
-        click.echo("Output directory:")
-        click.echo(f" {working_dir}")
-
+        click.echo("=============================================================")
+        click.echo(" OUTPUT DIRECTORY:")
+        click.echo("=============================================================")
+        click.echo(f"   {working_dir}")
+        click.echo("")
+        click.echo("=============================================================")
+        click.echo("")
         click.confirm("Launch with these parameters?", abort=True)
 
     def build(self, assem: Assembly, working_dir: str, selected_workflow: HicWorkflow):
@@ -138,18 +187,7 @@ class HicBuilder:
         output_dir, run_dir = self.__set_up_working_directory(working_dir, assem.tolid)
 
         # Build nf_args
-        nf_args = f"--cram {assem.input_fasta_idx} \
-                    --reads {assem.reads} \
-                    --read_type {assem.read_type} \
-                    --sample {assem.sample} \
-                    --read_type {assem.read_type} \
-                    --sample {assem.sample} \
-                    --teloseq {assem.telo_motif} \
-                    --aligner {assem.aligner} \
-                    --map_order {assem.map_order} \
-                    --multi_mapping {assem.multi_mapping} \
-                    --all_output {assem.all_output} \
-                    "
+        nf_args = f"--cram {assem.input_fasta_idx} --reads {assem.reads} --read_type {assem.read_type} --teloseq {assem.telo_motif} --aligner {assem.aligner} --map_order {assem.map_order} --multi_mapping {assem.multi_mapping} --all_output {assem.all_output}"
 
         # Build command
         nf_cmd = self.__build_nf_command(
@@ -173,9 +211,7 @@ class HicBuilder:
         output_dir, run_dir = self.__set_up_working_directory(working_dir, assem.tolid)
 
         # Build nf_args
-        nf_args = f"--idxfile {assem.input_fasta_idx} \
-                    --hicmap {assem.bin} \
-                    --agp {assem.agp}"
+        nf_args = f"--idxfile {assem.input_fasta_idx} --hicmap {assem.alignment_bin} --agp {assem.agp}"
 
         # Build command
         nf_cmd = self.__build_nf_command(
@@ -264,12 +300,7 @@ class HicBuilder:
         group_command = "sg tolengine -c;"
         module_command = "module load -f nextflow/25.04.6-5954;"
 
-        nf_command = f"nextflow run \
-            {nf_main_path} \
-            --input {input_file} \
-            --outdir {output_dir} \
-            -profile sanger,singularity \
-            {nf_args}"
+        nf_command = f"nextflow run {nf_main_path} --input {input_file} --outdir {output_dir} -profile sanger,singularity {nf_args}"
 
         return f"{module_command} {group_command} {nf_command}"
 
@@ -283,13 +314,4 @@ class HicBuilder:
         cmd: str,
     ) -> str:
 
-        bsub_command = f"bsub \
-            -e {cmd_error} \
-            -o {cmd_log} \
-            -n {farm_cores} \
-            -q {farm_queue} \
-            -M{farm_head_memory_mb} \
-            -R'select[mem>{farm_head_memory_mb}] rusage[mem={farm_head_memory_mb}] span[hosts=1]' \
-            '{cmd}'"
-
-        return bsub_command
+        return f"bsub -e {cmd_error} -o {cmd_log} -n {farm_cores} -q {farm_queue} -M{farm_head_memory_mb} -R'select[mem>{farm_head_memory_mb}] rusage[mem={farm_head_memory_mb}] span[hosts=1]' '{cmd}'"

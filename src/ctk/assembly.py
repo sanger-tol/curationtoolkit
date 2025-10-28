@@ -36,6 +36,70 @@ class Assembly:
         return self._map_order
 
     @property
+    def tolid(self) -> str:
+        return self._tolid
+
+    @property
+    def assem_level(self) -> str:
+        return self._assem_level
+
+    @property
+    def assem_version(self) -> int:
+        return self._assem_version
+
+    @property
+    def latin_name(self) -> str:
+        return self._latin_name
+
+    @property
+    def defined_class(self) -> str:
+        return self._defined_class
+
+    @property
+    def project_id(self) -> str:
+        return self._project_id
+    
+    @property
+    def kmer_length(self) -> str:
+        return self._kmer_length
+    
+    @property
+    def kmer_profile(self) -> str:
+        return self._kmer_profile
+    
+    @property
+    def alignment_genesets(self) -> str:
+        return self._alignment_genesets
+
+    @property
+    def selfcomp_motif_len(self) -> int:
+        return self._selfcomp_motif_len
+
+    @property
+    def selfcomp_mummer_chunk(self) -> int:
+        return self._selfcomp_mummer_chunk
+
+    @property
+    def synteny(self) -> str:
+        return self._synteny
+
+    @property
+    def intron_size(self) -> str:
+        return self._intron_size
+
+    @property
+    def busco_lineages_path(self) -> str:
+        return self._busco_lineages_path
+
+    @property
+    def busco_lineage(self) -> str:
+        return self._busco_lineage
+
+    @property
+    def microfinder_threshold(self) -> int:
+        return self._microfinder_threshold
+
+    @property
     def multi_mapping(self) -> str:
         return self._multi_mapping
 
@@ -59,37 +123,6 @@ class Assembly:
     def agp(self) -> str:
         return self._agp
 
-    def treeval_yaml_dict(self) -> Dict[str, any]:
-        return {
-            "assembly": {
-                "assem_level": "scaffold",
-                "assem_version": 1,
-                "sample_id": "ilEctDece2",
-                "latin_name": "to_provide_taxonomic_rank",
-                "defined_class": "insects",
-                "project_id": "DTOL",
-            },
-            "reference_file": self.assembly_fasta,
-            "map_order": self.map_order,
-            "assem_reads": {"read_type": self.read_type, "read_data": self.reads},
-            "kmer_profile": {
-                "kmer_length": 31,
-                "profile": "/lustre/scratch122/tol/resources/busco/latest",
-            },
-            "hic_data": {"hic_cram": self.cram, "hic_aligner": self.aligner},
-            "alignment": {"genesets": []},
-            "self_comp": {"motif_len": 0, "mummer_chunk": 20},
-            "synteny": [],
-            "outdir": "NEEDS TESTING",
-            "intron": {"size": "50k"},
-            "telomere": {"teloseq": self._telo_motif},
-            "busco": {
-                "lineages_path": "/lustre/scratch122/tol/resources/busco/latest",
-                "lineage": "lepidoptera_odb10",
-            },
-            "microfinder": {"threshold": 5000000},
-        }
-
     def __init__(
         self,
         assembly_fasta: str,
@@ -98,9 +131,24 @@ class Assembly:
         read_type: str,
         teloseq: str,
         aligner: str,
-        map_order: str
+        map_order: str,
+        tolid: str,
+        assem_level: str,
+        assem_version: str,
+        latin_name: str,
+        defined_class: str,
+        project_id: str,
+        kmer_length: int,
+        kmer_profile: str,
+        alignment_genesets: List[str],
+        selfcomp_motif_len: int,
+        selfcomp_mummer_chunk: int,
+        synteny: List[str],
+        intron_size: str,
+        busco_lineages_path: str,
+        busco_lineage: str,
+        microfinder_threshold: int
     ):
-
         self._assembly_fasta = assembly_fasta
         self._cram = cram
         self._reads = reads
@@ -108,12 +156,36 @@ class Assembly:
         self._telo_motif = teloseq
         self._aligner = aligner
         self._map_order = map_order
+        self._tolid = tolid
+
+        self._assem_level = assem_level
+        self._assem_version = assem_version
+        self._latin_name = latin_name
+        self._defined_class = defined_class
+        self._project_id = project_id
+        self._kmer_length = kmer_length
+        self._project_id = kmer_profile
+        self._alignment_genesets = alignment_genesets
+        self._selfcomp_motif_len = selfcomp_motif_len
+        self._selfcomp_mummer_chunk = selfcomp_mummer_chunk
+        self._synteny = synteny
+        self._intron_size = intron_size
+        self._busco_lineages_path = busco_lineages_path
+        self._busco_lineage = busco_lineage
+        self._microfinder_threshold = microfinder_threshold
+
+        self._sample = ""
+        self._multi_mapping = ""
+        self._all_output = ""
+        self._outdir = ""
+        self._input_fasta_idx = ""
+        self._alignment_bin = ""
+        self._agp = ""
 
     def update_with_hic_build_params(
         self,
         assembly_fasta: str,
-        cram: List[str],
-        reads: List[str],
+        input_files: List[str],
         read_type: str,
         sample: str,
         teloseq: str,
@@ -121,25 +193,56 @@ class Assembly:
         map_order: str,
         multi_mapping: str,
         all_output: str,
-        outdir: str,
         input_fasta_idx: str,
         alignment_bin: str,
-        agp: str,
+        agp: str
     ):
+        cram = []
+        reads = []
+        for input_file in input_files:
+            if input_file.endswith(".cram"):
+                cram.append(input_file)
+            elif input_file.endswith(".fasta.gz"):
+                reads.append(input_file)
+
+        # Always override.
         self._assembly_fasta = assembly_fasta
-        self._cram = cram
-        self._reads = reads
-        self._read_type = read_type
-        self._sample = sample
-        self._telo_motif = teloseq
-        self._aligner = aligner
-        self._map_order = map_order
         self._multi_mapping = multi_mapping
         self._all_output = all_output
-        self._outdir = outdir
-        self._input_fasta_idx = input_fasta_idx
         self._alignment_bin = alignment_bin
+        self._input_fasta_idx = input_fasta_idx
         self._agp = agp
+        self._sample = sample or self._sample
 
-    def generate_treeval_input_yaml(self):
-        return self.treeval_yaml_dict()
+        # Replace if exists
+        self._cram = cram or self._cram
+        self._reads = reads or self._reads
+        self._read_type = read_type or self._read_type
+        self._telo_motif = teloseq or self._telo_motif
+        self._alignment_bin = alignment_bin or self._alignment_bin
+
+
+
+        self._aligner = self._aligner or aligner
+        self._map_order = self._map_order or map_order
+
+
+
+
+        # self._cram = cram or self._cram
+        # self._reads = reads or self._reads
+        # self._read_type = read_type or self._read_type
+        # self._sample = sample or self._sample
+        # self._telo_motif = teloseq or self._telo_motif
+        # self._aligner = aligner or self._aligner
+        # self._map_order = map_order or self._map_order
+        # self._multi_mapping = multi_mapping or self._multi_mapping
+        # self._all_output = all_output or self._all_output
+        # self._input_fasta_idx = input_fasta_idx or self._input_fasta_idx
+        # self._alignment_bin = alignment_bin or self._alignment_bin
+        # self._agp = agp or self._agp
+
+
+
+    # def generate_treeval_input_yaml(self):
+    #     return self.treeval_yaml_dict()
